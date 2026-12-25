@@ -1,0 +1,797 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام إدارة توزيع الزيوت</title>
+<style>
+:root {
+  --primary:#123b5d;
+  --secondary:#176b87;
+  --bg:#f2f5f8;
+  --white:#fff;
+  --text:#243447;
+  --muted:#718096;
+  --green:#16845b;
+  --red:#d64545;
+  --orange:#d18a20;
+  --border:#e3e9ef;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Tahoma,Arial,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+}
+header{
+  background:linear-gradient(120deg,#102f4a,#176b87);
+  color:white;
+  padding:20px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:12px;
+}
+header h1{margin:0;font-size:23px}
+header small{opacity:.8}
+.layout{display:flex;min-height:calc(100vh - 80px)}
+.sidebar{
+  width:235px;
+  background:#102f4a;
+  padding:15px 10px;
+  flex-shrink:0;
+}
+.sidebar button{
+  width:100%;
+  display:block;
+  border:0;
+  background:transparent;
+  color:#dce9f2;
+  text-align:right;
+  padding:13px;
+  border-radius:8px;
+  cursor:pointer;
+  font-size:14px;
+  margin-bottom:4px;
+}
+.sidebar button:hover,.sidebar button.active{
+  background:#176b87;color:white;
+}
+main{padding:24px;flex:1;min-width:0}
+.page{display:none}
+.page.active{display:block}
+.page-title{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+  margin-bottom:20px;
+}
+h2{font-size:21px;margin:0}
+.cards{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  gap:15px;
+  margin-bottom:22px;
+}
+.card,.panel{
+  background:white;
+  border-radius:12px;
+  padding:18px;
+  border:1px solid var(--border);
+  box-shadow:0 2px 8px #102f4a08;
+}
+.card small{color:var(--muted)}
+.card strong{
+  display:block;font-size:25px;margin-top:12px;color:var(--primary)
+}
+.panel{margin-bottom:20px;overflow-x:auto}
+.toolbar{
+  display:flex;gap:10px;flex-wrap:wrap;margin-bottom:15px
+}
+input,select,textarea{
+  width:100%;
+  padding:11px;
+  border:1px solid #ccd6df;
+  border-radius:7px;
+  font-family:inherit;
+  font-size:14px;
+  background:white;
+}
+.form-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+  gap:13px;
+}
+.field label{
+  display:block;font-size:13px;margin-bottom:7px;color:#526477
+}
+button.action{
+  border:0;border-radius:7px;padding:10px 16px;
+  cursor:pointer;font-family:inherit;font-size:13px;
+  background:var(--primary);color:white;
+}
+button.action:hover{opacity:.9}
+button.green{background:var(--green)}
+button.red{background:var(--red)}
+button.orange{background:var(--orange)}
+button.gray{background:#64748b}
+table{
+  width:100%;border-collapse:collapse;min-width:650px
+}
+th,td{
+  padding:12px;text-align:right;
+  border-bottom:1px solid var(--border);
+  font-size:13px;
+}
+th{background:#f3f7fa;color:#40566b}
+.empty{text-align:center;color:#8996a3;padding:25px}
+.status{
+  display:inline-block;padding:5px 9px;border-radius:20px;
+  background:#e6f5ee;color:#16845b;font-size:12px
+}
+.danger{color:var(--red)}
+.muted{color:var(--muted)}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.actions button{padding:6px 9px;font-size:11px}
+.notice{
+  background:#fff8e8;border:1px solid #f1dfb7;
+  padding:12px;border-radius:8px;margin-bottom:15px;
+  font-size:13px;color:#765516;
+}
+@media(max-width:750px){
+  .layout{display:block}
+  .sidebar{
+    width:100%;display:flex;overflow-x:auto;
+    gap:5px;padding:8px;
+  }
+  .sidebar button{white-space:nowrap;width:auto;margin:0}
+  main{padding:14px}
+  header{padding:15px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>إدارة توزيع الزيوت</h1>
+    <small>نظام إدارة المبيعات والعملاء والمخزون</small>
+  </div>
+  <div id="today"></div>
+</header>
+
+<div class="layout">
+<aside class="sidebar">
+  <button class="active" onclick="showPage('dashboard',this)">📊 لوحة التحكم</button>
+  <button onclick="showPage('customers',this)">👥 العملاء</button>
+  <button onclick="showPage('products',this)">🛢️ المنتجات</button>
+  <button onclick="showPage('sales',this)">🧾 المبيعات</button>
+  <button onclick="showPage('payments',this)">💰 التحصيلات</button>
+  <button onclick="showPage('visits',this)">🚗 الزيارات</button>
+  <button onclick="showPage('suppliers',this)">🏭 الموردون</button>
+  <button onclick="showPage('expenses',this)">📉 المصروفات</button>
+  <button onclick="showPage('reports',this)">📈 التقارير</button>
+  <button onclick="showPage('settings',this)">⚙️ الإعدادات والنسخ</button>
+</aside>
+
+<main>
+
+<section class="page active" id="dashboard">
+  <div class="page-title"><h2>لوحة التحكم</h2></div>
+  <div class="cards">
+    <div class="card"><small>إجمالي العملاء</small><strong id="totalCustomers">0</strong></div>
+    <div class="card"><small>عدد المنتجات</small><strong id="totalProducts">0</strong></div>
+    <div class="card"><small>إجمالي المبيعات</small><strong id="totalSales">0</strong></div>
+    <div class="card"><small>المبالغ المحصلة</small><strong id="totalPayments">0</strong></div>
+    <div class="card"><small>الديون المتبقية</small><strong id="totalDebt">0</strong></div>
+    <div class="card"><small>المصروفات</small><strong id="totalExpenses">0</strong></div>
+  </div>
+  <div class="panel">
+    <h3>آخر عمليات البيع</h3>
+    <div id="recentSales"></div>
+  </div>
+  <div class="panel">
+    <h3>تنبيهات المخزون</h3>
+    <div id="stockAlerts"></div>
+  </div>
+</section>
+
+<section class="page" id="customers">
+  <div class="page-title"><h2>إدارة العملاء</h2></div>
+  <div class="panel">
+    <h3>إضافة عميل جديد</h3>
+    <form id="customerForm">
+      <div class="form-grid">
+        <div class="field"><label>اسم العميل</label><input name="name" required></div>
+        <div class="field"><label>رقم الهاتف</label><input name="phone"></div>
+        <div class="field"><label>المنطقة</label><input name="area"></div>
+        <div class="field"><label>نوع العميل</label>
+          <select name="type"><option>محل زيوت</option><option>مركز صيانة</option><option>شركة</option><option>فرد</option><option>تاجر جملة</option></select>
+        </div>
+        <div class="field"><label>العنوان</label><input name="address"></div>
+        <div class="field"><label>ملاحظات</label><input name="notes"></div>
+      </div>
+      <br><button class="action green">حفظ العميل</button>
+    </form>
+  </div>
+  <div class="panel">
+    <div class="toolbar"><input id="customerSearch" placeholder="ابحث عن عميل..." oninput="renderCustomers()"></div>
+    <div id="customersTable"></div>
+  </div>
+</section>
+
+<section class="page" id="products">
+  <div class="page-title"><h2>إدارة المنتجات والمخزون</h2></div>
+  <div class="panel">
+    <h3>إضافة منتج</h3>
+    <form id="productForm">
+      <div class="form-grid">
+        <div class="field"><label>اسم المنتج</label><input name="name" required></div>
+        <div class="field"><label>الشركة المصنعة</label><input name="brand"></div>
+        <div class="field"><label>اللزوجة / المواصفة</label><input name="spec"></div>
+        <div class="field"><label>حجم العبوة</label><input name="size" placeholder="مثال: 4 لتر"></div>
+        <div class="field"><label>سعر الشراء</label><input name="cost" type="number" min="0" step="0.01" required></div>
+        <div class="field"><label>سعر البيع</label><input name="price" type="number" min="0" step="0.01" required></div>
+        <div class="field"><label>الكمية بالمخزون</label><input name="stock" type="number" min="0" required></div>
+        <div class="field"><label>حد التنبيه</label><input name="min" type="number" min="0" value="5"></div>
+      </div>
+      <br><button class="action green">حفظ المنتج</button>
+    </form>
+  </div>
+  <div class="panel">
+    <input id="productSearch" placeholder="ابحث عن منتج..." oninput="renderProducts()">
+    <br><br><div id="productsTable"></div>
+  </div>
+</section>
+
+<section class="page" id="sales">
+  <div class="page-title"><h2>المبيعات وفواتير البيع</h2></div>
+  <div class="panel">
+    <h3>إنشاء فاتورة بيع</h3>
+    <form id="saleForm">
+      <div class="form-grid">
+        <div class="field"><label>العميل</label><select name="customer" id="saleCustomer" required></select></div>
+        <div class="field"><label>المنتج</label><select name="product" id="saleProduct" required></select></div>
+        <div class="field"><label>الكمية</label><input name="qty" type="number" min="1" required></div>
+        <div class="field"><label>سعر الوحدة</label><input name="price" type="number" min="0" step="0.01" required></div>
+        <div class="field"><label>الخصم</label><input name="discount" type="number" min="0" value="0"></div>
+        <div class="field"><label>المبلغ المدفوع الآن</label><input name="paid" type="number" min="0" value="0"></div>
+        <div class="field"><label>طريقة الدفع</label><select name="method"><option>نقدي</option><option>تحويل بنكي</option><option>محفظة إلكترونية</option><option>آجل</option></select></div>
+      </div>
+      <br><button class="action green">حفظ الفاتورة</button>
+    </form>
+  </div>
+  <div class="panel"><h3>سجل الفواتير</h3><div id="salesTable"></div></div>
+</section>
+
+<section class="page" id="payments">
+  <div class="page-title"><h2>التحصيلات والديون</h2></div>
+  <div class="panel">
+    <h3>تسجيل تحصيل</h3>
+    <form id="paymentForm">
+      <div class="form-grid">
+        <div class="field"><label>العميل</label><select name="customer" id="paymentCustomer" required></select></div>
+        <div class="field"><label>الفاتورة</label><select name="sale" id="paymentSale" required></select></div>
+        <div class="field"><label>المبلغ المحصل</label><input name="amount" type="number" min="0.01" step="0.01" required></div>
+        <div class="field"><label>طريقة التحصيل</label><select name="method"><option>نقدي</option><option>تحويل بنكي</option><option>محفظة إلكترونية</option></select></div>
+      </div>
+      <br><button class="action green">حفظ التحصيل</button>
+    </form>
+  </div>
+  <div class="panel"><h3>سجل التحصيلات</h3><div id="paymentsTable"></div></div>
+  <div class="panel"><h3>أرصدة العملاء</h3><div id="debtsTable"></div></div>
+</section>
+
+<section class="page" id="visits">
+  <div class="page-title"><h2>زيارات العملاء والمتابعة</h2></div>
+  <div class="panel">
+    <form id="visitForm">
+      <div class="form-grid">
+        <div class="field"><label>العميل</label><select name="customer" id="visitCustomer" required></select></div>
+        <div class="field"><label>تاريخ الزيارة</label><input name="date" type="date" required></div>
+        <div class="field"><label>نتيجة الزيارة</label><select name="result"><option>تم البيع</option><option>طلب عرض سعر</option><option>متابعة لاحقة</option><option>لم يتم الاتفاق</option></select></div>
+        <div class="field"><label>موعد المتابعة</label><input name="followup" type="date"></div>
+        <div class="field"><label>ملاحظات الزيارة</label><input name="notes"></div>
+      </div>
+      <br><button class="action green">تسجيل الزيارة</button>
+    </form>
+  </div>
+  <div class="panel"><div id="visitsTable"></div></div>
+</section>
+
+<section class="page" id="suppliers">
+  <div class="page-title"><h2>إدارة الموردين</h2></div>
+  <div class="panel">
+    <form id="supplierForm">
+      <div class="form-grid">
+        <div class="field"><label>اسم المورد</label><input name="name" required></div>
+        <div class="field"><label>الهاتف</label><input name="phone"></div>
+        <div class="field"><label>العنوان</label><input name="address"></div>
+        <div class="field"><label>ملاحظات</label><input name="notes"></div>
+      </div>
+      <br><button class="action green">إضافة المورد</button>
+    </form>
+  </div>
+  <div class="panel"><div id="suppliersTable"></div></div>
+</section>
+
+<section class="page" id="expenses">
+  <div class="page-title"><h2>المصروفات</h2></div>
+  <div class="panel">
+    <form id="expenseForm">
+      <div class="form-grid">
+        <div class="field"><label>نوع المصروف</label><input name="title" required></div>
+        <div class="field"><label>المبلغ</label><input name="amount" type="number" min="0.01" step="0.01" required></div>
+        <div class="field"><label>التاريخ</label><input name="date" type="date" required></div>
+        <div class="field"><label>ملاحظات</label><input name="notes"></div>
+      </div>
+      <br><button class="action green">حفظ المصروف</button>
+    </form>
+  </div>
+  <div class="panel"><div id="expensesTable"></div></div>
+</section>
+
+<section class="page" id="reports">
+  <div class="page-title"><h2>التقارير المالية</h2></div>
+  <div class="cards">
+    <div class="card"><small>إجمالي المبيعات</small><strong id="rSales">0</strong></div>
+    <div class="card"><small>تكلفة البضاعة المباعة</small><strong id="rCost">0</strong></div>
+    <div class="card"><small>مجمل الربح</small><strong id="rProfit">0</strong></div>
+    <div class="card"><small>صافي الربح التقديري</small><strong id="rNet">0</strong></div>
+  </div>
+  <div class="panel">
+    <h3>تصدير البيانات</h3>
+    <p class="muted">يمكن فتح ملفات CSV باستخدام Excel.</p>
+    <div class="toolbar">
+      <button class="action" onclick="exportCSV('sales')">تصدير المبيعات</button>
+      <button class="action" onclick="exportCSV('customers')">تصدير العملاء</button>
+      <button class="action" onclick="exportCSV('products')">تصدير المنتجات</button>
+      <button class="action" onclick="exportCSV('payments')">تصدير التحصيلات</button>
+    </div>
+  </div>
+</section>
+
+<section class="page" id="settings">
+  <div class="page-title"><h2>الإعدادات والنسخ الاحتياطي</h2></div>
+  <div class="notice">البيانات محفوظة في المتصفح الحالي فقط. احفظ نسخة احتياطية بانتظام، ولا تمسح بيانات المتصفح قبل تصديرها.</div>
+  <div class="panel">
+    <h3>بيانات النشاط التجاري</h3>
+    <form id="settingsForm">
+      <div class="form-grid">
+        <div class="field"><label>اسم النشاط</label><input name="business" id="businessName"></div>
+        <div class="field"><label>رقم الهاتف</label><input name="phone" id="businessPhone"></div>
+        <div class="field"><label>العنوان</label><input name="address" id="businessAddress"></div>
+      </div>
+      <br><button class="action green">حفظ الإعدادات</button>
+    </form>
+  </div>
+  <div class="panel">
+    <h3>النسخ الاحتياطي</h3>
+    <div class="toolbar">
+      <button class="action" onclick="backup()">تحميل نسخة احتياطية</button>
+      <label class="action gray" style="cursor:pointer">
+        استعادة نسخة
+        <input type="file" accept=".json" hidden onchange="restoreBackup(event)">
+      </label>
+    </div>
+  </div>
+  <div class="panel">
+    <h3>إدارة البيانات</h3>
+    <button class="action red" onclick="clearAll()">مسح جميع البيانات</button>
+  </div>
+</section>
+
+</main>
+</div>
+
+<script>
+const DBKEY = "oil_distribution_system_v1";
+
+let db = JSON.parse(localStorage.getItem(DBKEY) || "null") || {
+  customers:[], products:[], sales:[], payments:[],
+  visits:[], suppliers:[], expenses:[],
+  settings:{business:"إدارة توزيع الزيوت",phone:"",address:""}
+};
+
+function save(){
+  localStorage.setItem(DBKEY,JSON.stringify(db));
+  renderAll();
+}
+
+function id(){
+  return Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+}
+
+function money(n){
+  return Number(n||0).toLocaleString("ar-EG",{maximumFractionDigits:2})+" ج.م";
+}
+
+function safe(value){
+  return String(value??"").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+function showPage(name,button){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.getElementById(name).classList.add("active");
+  document.querySelectorAll(".sidebar button").forEach(b=>b.classList.remove("active"));
+  button.classList.add("active");
+  renderAll();
+}
+
+function table(headers,rows){
+  if(!rows.length)return '<div class="empty">لا توجد بيانات حتى الآن</div>';
+  return '<table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join("")+
+  '</tr></thead><tbody>'+rows.join("")+'</tbody></table>';
+}
+
+function customerName(id){
+  return db.customers.find(x=>x.id===id)?.name||"عميل محذوف";
+}
+function productName(id){
+  return db.products.find(x=>x.id===id)?.name||"منتج محذوف";
+}
+function salePaid(s){
+  return db.payments.filter(p=>p.sale===s.id).reduce((a,p)=>a+Number(p.amount),0);
+}
+function saleRemaining(s){
+  return Math.max(0,Number(s.total)-salePaid(s));
+}
+
+function refreshSelect(id,items,placeholder){
+  const el=document.getElementById(id);
+  if(!el)return;
+  const old=el.value;
+  el.innerHTML='<option value="">'+placeholder+'</option>'+
+    items.map(x=>'<option value="'+safe(x.id)+'">'+safe(x.name)+'</option>').join("");
+  if(items.some(x=>x.id===old))el.value=old;
+}
+
+function renderSelects(){
+  refreshSelect("saleCustomer",db.customers,"اختر العميل");
+  refreshSelect("paymentCustomer",db.customers,"اختر العميل");
+  refreshSelect("visitCustomer",db.customers,"اختر العميل");
+  refreshSelect("saleProduct",db.products,"اختر المنتج");
+  const customer=document.getElementById("paymentCustomer")?.value;
+  const sales=db.sales.filter(s=>!customer||s.customer===customer);
+  refreshSelect("paymentSale",sales.map(s=>({
+    id:s.id,name:"فاتورة "+s.number+" - "+money(saleRemaining(s))
+  })),"اختر الفاتورة");
+}
+
+document.getElementById("saleProduct").addEventListener("change",e=>{
+  const p=db.products.find(x=>x.id===e.target.value);
+  if(p)document.querySelector('#saleForm [name="price"]').value=p.price;
+});
+
+document.getElementById("paymentCustomer").addEventListener("change",renderSelects);
+
+document.getElementById("customerForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const f=Object.fromEntries(new FormData(e.target));
+  db.customers.push({id:id(),...f,created:new Date().toISOString()});
+  e.target.reset();save();
+});
+
+document.getElementById("productForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const f=Object.fromEntries(new FormData(e.target));
+  f.cost=Number(f.cost);f.price=Number(f.price);
+  f.stock=Number(f.stock);f.min=Number(f.min);
+  db.products.push({id:id(),...f});
+  e.target.reset();save();
+});
+
+document.getElementById("saleForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const f=Object.fromEntries(new FormData(e.target));
+  const product=db.products.find(p=>p.id===f.product);
+  if(!product)return alert("اختر منتجًا صحيحًا");
+  const qty=Number(f.qty),price=Number(f.price);
+  const discount=Number(f.discount||0),paid=Number(f.paid||0);
+  if(qty<=0||qty>product.stock)return alert("الكمية غير متاحة بالمخزون");
+  const subtotal=qty*price;
+  const total=subtotal-discount;
+  if(discount>subtotal||paid>total)return alert("راجع الخصم أو المبلغ المدفوع");
+  if(total<0)return alert("قيمة الفاتورة غير صحيحة");
+  const sale={
+    id:id(),number:db.sales.length+1,
+    customer:f.customer,product:f.product,
+    qty,price,discount,total,
+    cost:qty*Number(product.cost),
+    method:f.method,date:new Date().toISOString()
+  };
+  product.stock-=qty;
+  db.sales.push(sale);
+  if(paid>0)db.payments.push({
+    id:id(),sale:sale.id,customer:f.customer,
+    amount:paid,method:f.method,date:new Date().toISOString()
+  });
+  e.target.reset();save();
+  alert("تم حفظ الفاتورة بنجاح");
+});
+
+document.getElementById("paymentForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const f=Object.fromEntries(new FormData(e.target));
+  const sale=db.sales.find(s=>s.id===f.sale);
+  const amount=Number(f.amount);
+  if(!sale||sale.customer!==f.customer)return alert("الفاتورة لا تخص هذا العميل");
+  if(amount<=0||amount>saleRemaining(sale))return alert("قيمة التحصيل أكبر من المبلغ المستحق أو غير صحيحة");
+  db.payments.push({id:id(),...f,amount,date:new Date().toISOString()});
+  e.target.reset();save();
+});
+
+document.getElementById("visitForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  db.visits.push({id:id(),...Object.fromEntries(new FormData(e.target))});
+  e.target.reset();save();
+});
+
+document.getElementById("supplierForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  db.suppliers.push({id:id(),...Object.fromEntries(new FormData(e.target))});
+  e.target.reset();save();
+});
+
+document.getElementById("expenseForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const f=Object.fromEntries(new FormData(e.target));
+  f.amount=Number(f.amount);
+  db.expenses.push({id:id(),...f});
+  e.target.reset();save();
+});
+
+document.getElementById("settingsForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  db.settings=Object.fromEntries(new FormData(e.target));
+  save();alert("تم حفظ الإعدادات");
+});
+
+function renderCustomers(){
+  const q=(document.getElementById("customerSearch")?.value||"").toLowerCase();
+  const rows=db.customers.filter(c=>
+    (c.name+" "+c.phone+" "+c.area).toLowerCase().includes(q)
+  ).map(c=>`<tr>
+    <td>${safe(c.name)}</td><td>${safe(c.phone)}</td>
+    <td>${safe(c.area)}</td><td>${safe(c.type)}</td>
+    <td>${safe(c.address)}</td>
+    <td><div class="actions">
+    <button class="action red" onclick="removeItem('customers','${c.id}')">حذف</button>
+    <button class="action green" onclick="whatsapp('${c.id}')">واتساب</button>
+    </div></td></tr>`);
+  document.getElementById("customersTable").innerHTML=table(
+    ["الاسم","الهاتف","المنطقة","النوع","العنوان","الإجراءات"],rows);
+}
+
+function renderProducts(){
+  const q=(document.getElementById("productSearch")?.value||"").toLowerCase();
+  const rows=db.products.filter(p=>(p.name+" "+p.brand+" "+p.spec).toLowerCase().includes(q))
+  .map(p=>`<tr>
+    <td>${safe(p.name)}</td><td>${safe(p.brand)}</td>
+    <td>${safe(p.spec)}</td><td>${safe(p.size)}</td>
+    <td>${money(p.cost)}</td><td>${money(p.price)}</td>
+    <td>${p.stock}</td><td>${p.stock<=p.min?'<span class="danger">مخزون منخفض</span>':'متوفر'}</td>
+    <td><button class="action red" onclick="removeItem('products','${p.id}')">حذف</button></td>
+  </tr>`);
+  document.getElementById("productsTable").innerHTML=table(
+    ["المنتج","الشركة","المواصفة","الحجم","الشراء","البيع","المخزون","الحالة","الإجراء"],rows);
+}
+
+function renderSales(){
+  const rows=db.sales.slice().reverse().map(s=>`<tr>
+    <td>${s.number}</td><td>${safe(customerName(s.customer))}</td>
+    <td>${safe(productName(s.product))}</td><td>${s.qty}</td>
+    <td>${money(s.total)}</td><td>${money(salePaid(s))}</td>
+    <td>${money(saleRemaining(s))}</td>
+    <td>${new Date(s.date).toLocaleDateString("ar-EG")}</td>
+    <td><button class="action gray" onclick="printInvoice('${s.id}')">طباعة</button></td>
+  </tr>`);
+  document.getElementById("salesTable").innerHTML=table(
+    ["رقم","العميل","المنتج","الكمية","الإجمالي","المدفوع","المتبقي","التاريخ","الفاتورة"],rows);
+}
+
+function renderPayments(){
+  const rows=db.payments.slice().reverse().map(p=>`<tr>
+    <td>${safe(customerName(p.customer))}</td>
+    <td>${money(p.amount)}</td><td>${safe(p.method)}</td>
+    <td>${new Date(p.date).toLocaleDateString("ar-EG")}</td>
+  </tr>`);
+  document.getElementById("paymentsTable").innerHTML=table(
+    ["العميل","المبلغ","الطريقة","التاريخ"],rows);
+
+  const balances=db.customers.map(c=>{
+    const total=db.sales.filter(s=>s.customer===c.id).reduce((a,s)=>a+s.total,0);
+    const paid=db.payments.filter(p=>p.customer===c.id).reduce((a,p)=>a+p.amount,0);
+    return `<tr><td>${safe(c.name)}</td><td>${money(total)}</td><td>${money(paid)}</td><td>${money(total-paid)}</td></tr>`;
+  });
+  document.getElementById("debtsTable").innerHTML=table(
+    ["العميل","إجمالي المبيعات","المدفوع","المتبقي"],balances);
+}
+
+function renderVisits(){
+  const rows=db.visits.slice().reverse().map(v=>`<tr>
+    <td>${safe(customerName(v.customer))}</td><td>${safe(v.date)}</td>
+    <td>${safe(v.result)}</td><td>${safe(v.followup)}</td>
+    <td>${safe(v.notes)}</td>
+  </tr>`);
+  document.getElementById("visitsTable").innerHTML=table(
+    ["العميل","تاريخ الزيارة","النتيجة","المتابعة","الملاحظات"],rows);
+}
+
+function renderSuppliers(){
+  const rows=db.suppliers.map(s=>`<tr>
+    <td>${safe(s.name)}</td><td>${safe(s.phone)}</td>
+    <td>${safe(s.address)}</td><td>${safe(s.notes)}</td>
+    <td><button class="action red" onclick="removeItem('suppliers','${s.id}')">حذف</button></td>
+  </tr>`);
+  document.getElementById("suppliersTable").innerHTML=table(
+    ["المورد","الهاتف","العنوان","ملاحظات","الإجراء"],rows);
+}
+
+function renderExpenses(){
+  const rows=db.expenses.slice().reverse().map(x=>`<tr>
+    <td>${safe(x.title)}</td><td>${money(x.amount)}</td>
+    <td>${safe(x.date)}</td><td>${safe(x.notes)}</td>
+    <td><button class="action red" onclick="removeItem('expenses','${x.id}')">حذف</button></td>
+  </tr>`);
+  document.getElementById("expensesTable").innerHTML=table(
+    ["المصروف","المبلغ","التاريخ","ملاحظات","الإجراء"],rows);
+}
+
+function renderDashboard(){
+  const totalSales=db.sales.reduce((a,s)=>a+s.total,0);
+  const payments=db.payments.reduce((a,p)=>a+p.amount,0);
+  const debt=db.sales.reduce((a,s)=>a+saleRemaining(s),0);
+  const expenses=db.expenses.reduce((a,x)=>a+x.amount,0);
+  document.getElementById("totalCustomers").textContent=db.customers.length;
+  document.getElementById("totalProducts").textContent=db.products.length;
+  document.getElementById("totalSales").textContent=money(totalSales);
+  document.getElementById("totalPayments").textContent=money(payments);
+  document.getElementById("totalDebt").textContent=money(debt);
+  document.getElementById("totalExpenses").textContent=money(expenses);
+
+  const recent=db.sales.slice(-5).reverse().map(s=>`<tr>
+    <td>${s.number}</td><td>${safe(customerName(s.customer))}</td>
+    <td>${money(s.total)}</td><td>${money(saleRemaining(s))}</td>
+  </tr>`);
+  document.getElementById("recentSales").innerHTML=table(
+    ["الفاتورة","العميل","الإجمالي","المتبقي"],recent);
+
+  const alerts=db.products.filter(p=>p.stock<=p.min).map(p=>
+    `<tr><td>${safe(p.name)}</td><td>${p.stock}</td><td>${p.min}</td></tr>`);
+  document.getElementById("stockAlerts").innerHTML=table(
+    ["المنتج","الكمية الحالية","حد التنبيه"],alerts);
+}
+
+function renderReports(){
+  const sales=db.sales.reduce((a,s)=>a+s.total,0);
+  const cost=db.sales.reduce((a,s)=>a+s.cost,0);
+  const expenses=db.expenses.reduce((a,x)=>a+x.amount,0);
+  document.getElementById("rSales").textContent=money(sales);
+  document.getElementById("rCost").textContent=money(cost);
+  document.getElementById("rProfit").textContent=money(sales-cost);
+  document.getElementById("rNet").textContent=money(sales-cost-expenses);
+}
+
+function renderSettings(){
+  document.getElementById("businessName").value=db.settings.business||"";
+  document.getElementById("businessPhone").value=db.settings.phone||"";
+  document.getElementById("businessAddress").value=db.settings.address||"";
+}
+
+function renderAll(){
+  renderSelects();
+  renderCustomers();renderProducts();renderSales();renderPayments();
+  renderVisits();renderSuppliers();renderExpenses();
+  renderDashboard();renderReports();renderSettings();
+  document.title=(db.settings.business||"إدارة الزيوت");
+}
+
+function removeItem(collection,itemId){
+  if(!confirm("هل أنت متأكد من الحذف؟"))return;
+  if(collection==="products"&&db.sales.some(s=>s.product===itemId)){
+    return alert("لا يمكن حذف منتج مرتبط بفواتير سابقة");
+  }
+  if(collection==="customers"&&db.sales.some(s=>s.customer===itemId)){
+    return alert("لا يمكن حذف عميل لديه فواتير سابقة");
+  }
+  db[collection]=db[collection].filter(x=>x.id!==itemId);
+  save();
+}
+
+function whatsapp(customerId){
+  const c=db.customers.find(x=>x.id===customerId);
+  if(!c||!c.phone)return alert("لا يوجد رقم هاتف مسجل");
+  const phone=c.phone.replace(/\D/g,"");
+  const international=phone.startsWith("0")?"20"+phone.slice(1):phone;
+  window.open("https://wa.me/"+international,"_blank");
+}
+
+function printInvoice(saleId){
+  const s=db.sales.find(x=>x.id===saleId);
+  if(!s)return;
+  const w=window.open("","_blank");
+  w.document.write(`
+  <html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+  <title>فاتورة بيع</title>
+  <style>body{font-family:Tahoma;padding:30px}table{width:100%;border-collapse:collapse}
+  td,th{border:1px solid #ccc;padding:12px;text-align:right}</style></head>
+  <body><h2>${safe(db.settings.business)}</h2>
+  <h3>فاتورة رقم ${s.number}</h3>
+  <p>العميل: ${safe(customerName(s.customer))}</p>
+  <p>التاريخ: ${new Date(s.date).toLocaleDateString("ar-EG")}</p>
+  <table><tr><th>المنتج</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr>
+  <tr><td>${safe(productName(s.product))}</td><td>${s.qty}</td>
+  <td>${money(s.price)}</td><td>${money(s.total)}</td></tr></table>
+  <h3>الإجمالي: ${money(s.total)}</h3>
+  <p>المدفوع: ${money(salePaid(s))}</p>
+  <p>المتبقي: ${money(saleRemaining(s))}</p>
+  <script>window.onload=()=>window.print();<\/script>
+  </body></html>`);
+  w.document.close();
+}
+
+function exportCSV(collection){
+  const data=db[collection];
+  if(!data.length)return alert("لا توجد بيانات للتصدير");
+  const keys=Object.keys(data[0]);
+  const csv="\uFEFF"+[
+    keys.join(","),
+    ...data.map(row=>keys.map(k=>'"'+String(row[k]??"").replace(/"/g,'""')+'"').join(","))
+  ].join("\n");
+  const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=collection+".csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function backup(){
+  const blob=new Blob([JSON.stringify(db,null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="oil-system-backup.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function restoreBackup(event){
+  const file=event.target.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const data=JSON.parse(reader.result);
+      const required=["customers","products","sales","payments","visits","suppliers","expenses","settings"];
+      if(!required.every(k=>Array.isArray(data[k])||k==="settings"&&typeof data[k]==="object")){
+        throw new Error("invalid backup");
+      }
+      if(!confirm("سيتم استبدال البيانات الحالية. هل تريد المتابعة؟"))return;
+      db=data;save();alert("تمت استعادة النسخة الاحتياطية");
+    }catch(e){alert("ملف النسخة الاحتياطية غير صالح");}
+  };
+  reader.readAsText(file);
+}
+
+function clearAll(){
+  if(!confirm("تحذير: سيتم حذف كل البيانات نهائيًا. هل أنت متأكد؟"))return;
+  if(!confirm("تأكيد أخير: هل تريد حذف قاعدة البيانات؟"))return;
+  localStorage.removeItem(DBKEY);
+  location.reload();
+}
+
+document.getElementById("today").textContent=
+  new Date().toLocaleDateString("ar-EG",{weekday:"long",year:"numeric",month:"long",day:"numeric"});
+
+renderAll();
+</script>
+</body>
+</html>
